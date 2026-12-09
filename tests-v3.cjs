@@ -1,0 +1,33 @@
+const fs=require('fs');const html=fs.readFileSync(process.argv[2]||__dirname+'/index.html','utf8');
+const core=/<script id="core">([\s\S]*?)<\/script>/.exec(html)[1],core2=/<script id="core2">([\s\S]*?)<\/script>/.exec(html)[1];
+const C=new Function('module',core+'\n'+core2+';return module.exports')({exports:{}});
+let p=0,f=0;const ok=(c,n)=>{if(c){p++;console.log('✓',n)}else{f++;console.log('✗',n)}};const T=s=>Date.parse(s);
+const NOW=T('2026-12-09T20:00:00+03:00');
+const v1=C.buildInitialState(T('2026-12-08T14:00:00+03:00'));for(const m of v1.meds){m.confirmState='confirmed';m.scheduleFrom='2026-12-08T14:00:00+03:00'}v1.planActive=true;
+C.commitTaken(v1,{medId:'CLE',id:C.occId('CLE','2026-12-08','22:00'),takenMs:T('2026-12-08T22:05:00+03:00')},NOW);
+const keep=s=>JSON.stringify({meds:s.meds,logs:s.logs,planActive:s.planActive,settings:s.settings});
+const S=C.migrate(JSON.parse(JSON.stringify(v1)));
+ok(keep(S)===keep(v1),'V1→V3 keeps meds, logs, activation');
+ok(S.version===3&&Array.isArray(S.ptVisits),'V3 data added');
+const n=S.audit.length;C.migrate(S);ok(S.audit.length===n,'idempotent');
+const R=S.recovery;
+ok(R.techniqueConfirmed==='confirmed'&&R.phaseApprovals.P1&&R.phaseApprovals.P1.sessionTimes.length===5,'doctor summary → P1 home program, 5 sessions');
+ok(['E01','E02','E03','E04'].every(i=>R.exApprovals[i].status==='approved')&&!R.exApprovals.E05&&!R.exApprovals.E06,'only the 4 exercises in the summary are approved');
+ok(C.plannedSessions(S,'2026-12-09',NOW).list.length===5,'5 home sessions today');
+ok(R.resolved.C2&&R.resolved.C3&&R.resolved.C5&&!R.resolved.C1,'sling/load/sport conflicts resolved by summary; reviews still to confirm');
+// V2 user's own decisions are kept
+const v2=C.migrate(JSON.parse(JSON.stringify(v1)));delete v2.recovery.summaryApplied;v2.version=2;v2.recovery.techniqueConfirmed='different';v2.recovery.exApprovals={E01:{status:'stopped'}};v2.recovery.phaseApprovals={};
+const ex=JSON.parse(JSON.stringify(v2));C.applyDoctorSummary(ex);
+ok(ex.recovery.techniqueConfirmed==='different'&&ex.recovery.exApprovals.E01.status==='stopped','her own recorded decisions are not overwritten');
+// v2 sessions preserved
+const v2b=JSON.parse(JSON.stringify(S));v2b.version=2;delete v2b.recovery.summaryApplied;v2b.sessions=[{id:'ses:2026-12-09T09:00',status:'done'}];C.migrate(v2b);ok(v2b.sessions.length===1&&v2b.sessions[0].status==='done','existing sessions kept');
+ok(C.slingStage(R,'2026-12-15').t.includes('نهاراً وليلاً'),'D8: sling day and night (not stopped)');
+ok(C.slingStage(R,'2026-12-21').t.includes('خففي'),'D14: reduce per doctor');
+ok(C.slingStage(R,'2026-12-30')!==null,'D23: still shown until doctor clearance');
+R.clearances.push({type:'sling-stop',date:'2026-12-28',clinician:'د',notes:''});ok(C.slingStage(R,'2026-12-30')===null,'stops only after recorded clearance');
+S.ptVisits=[{id:'a',date:'2026-12-22',status:'done'},{id:'b',date:'2026-12-24',status:'done'},{id:'c',date:'2026-12-27',status:'done'}];
+ok(C.ptWeekCount(S,'2026-12-23')===2&&C.ptWeekCount(S,'2026-12-27')===1,'weekly clinic count (Sun–Sat)');
+ok(!C.exerciseGate(R,'2026-12-21').ok,'home P1 sessions not auto-extended past D13');
+ok(!C.resistanceAllowed(R),'no strengthening without x-ray + approval');
+ok(C.occurrencesForDay(S,'2026-12-10',NOW).length===13,'13 doses/day unaffected');
+console.log(`\n${p} passed, ${f} failed`);process.exit(f?1:0);

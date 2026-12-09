@@ -135,6 +135,12 @@ header h1{font-size:16px}
 .ok-t{color:var(--ok)}
 .symg{display:grid;gap:6px}.symg label{font-size:14px}.sy-emergency{color:var(--bad);font-weight:700}.sy-urgent{color:var(--warn)}
 @media (prefers-color-scheme:dark){.tick{background:var(--card)}.animbox,.cap{background:#fff;color:#1c2826}.warnc{background:#3a2c0f}}
+.dots{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin:10px 0}
+.dot{border:2px solid var(--line);background:var(--card);border-radius:12px;padding:6px 2px;display:flex;flex-direction:column;align-items:center;gap:2px;min-height:58px}
+.dot b{font-size:17px;min-height:20px}.dot span{font-size:11px;color:var(--muted)}.dot.on{background:var(--ok-soft);border-color:var(--ok)}.dot.on b{color:var(--ok)}.dot.go{border-color:var(--pri)}.dot.ms,.dot.st{opacity:.7}
+.pl{border-top:1px solid var(--line);padding:10px 0}.pl.cur{background:var(--pri-soft);border-radius:12px;padding:10px 8px;border:0}
+.plh{display:flex;flex-wrap:wrap;gap:8px;align-items:baseline;margin-bottom:6px}.plr{display:grid;grid-template-columns:76px 1fr;gap:6px;font-size:14px;margin-top:4px}.plr span{color:var(--muted);font-size:13px}
+details.card summary{cursor:pointer;color:var(--ink)}
 </style>
 </head>
 <body>
@@ -396,7 +402,7 @@ function exportCSV(S){
 }
 function validateImport(obj){
   if(!obj||typeof obj!=='object')return'الملف ليس JSON صالحاً.';
-  if(obj.version!==1&&obj.version!==2)return'إصدار الملف غير مدعوم.';
+  if(![1,2,3].includes(obj.version))return'إصدار الملف غير مدعوم.';
   if(!Array.isArray(obj.meds)||!Array.isArray(obj.logs))return'الملف لا يحتوي قائمة أدوية وسجل.';
   return null;
 }
@@ -447,9 +453,9 @@ const EXERCISES=[
   start:'المرفق الأيمن ملاصق للجسم ومثني، والعصا بين اليدين.',move:'اليد اليسرى تدفع العصا بلطف فيتحرك الساعد الأيمن للخارج.',ret:'أعيدي الساعد للأمام.',caution:'دون إجبار، ولا تُبعدي المرفق عن الجسم.'},
  {id:'E04',phase:'P1',ar:'حركة اليد والرسغ والمرفق',en:'Hand, wrist & elbow',anim:'elbow',src:'البروتوكول ص 2–3',
   start:'اجلسي والذراع مرتاحة بجانب الجسم.',move:'افتحي وأغلقي اليد وحرّكي الرسغ، ثم اثني المرفق ومدّيه دون حمل.',ret:'دعي الساعد ينزل بالجاذبية واسترخي.',caution:'لا مقاومة ولا حمل.'},
- {id:'E05',phase:'P1',ar:'ضبط لوح الكتف',en:'Scapular setting',anim:'scap',src:'البروتوكول ص 2–3',
+ {id:'E05',phase:'P1',therapistOnly:true,ar:'ضبط لوح الكتف',en:'Scapular setting',anim:'scap',src:'البروتوكول ص 2–3',
   start:'اجلسي أو قفي باستقامة.',move:'قرّبي لوحي الكتف من بعضهما بلطف واخفضيهما.',ret:'استرخي.',caution:'لا شد قوي ولا رفع للكتفين.'},
- {id:'E06',phase:'P1',ar:'حركة الرقبة',en:'Neck movements',anim:'neck',src:'البروتوكول ص 2–3',
+ {id:'E06',phase:'P1',therapistOnly:true,ar:'حركة الرقبة',en:'Neck movements',anim:'neck',src:'البروتوكول ص 2–3',
   start:'اجلسي باستقامة.',move:'حرّكي الرقبة بلطف ضمن الراحة؛ التفاصيل يحددها المعالج.',ret:'عودي للوضع المستقيم.',caution:'لا إجبار.'}];
 const LOCKED=[
  {phase:'P2',ar:'رفع بمساعدة ثم نشط في مستوى لوح الكتف (استلقاء ← جلوس ← وقوف)'},
@@ -467,11 +473,11 @@ const LOCKED=[
  {phase:'P4',ar:'برامج العودة للرياضة والعمل الثقيل — بعد تحقق المعايير واعتماد الطبيب'}];
 
 const CONFLICTS=[
- {id:'C1',title:'مواعيد المراجعة',text:'تقرير الخروج: مراجعة بعد 7 أيام (14 ديسمبر). البروتوكول: مراجعة الجرح بعد 10–14 يوماً وتقييم الأسبوعين. تُعرض منفصلة حتى يؤكد الطبيب دمجها.'},
- {id:'C2',title:'مدة الحمالة',text:'الوصفة: 8 أيام. البروتوكول: نهاراً وليلاً أول أسبوعين، تخفيف من الأسبوع الثاني، وإيقاف بنهاية الثالث. لا يوقف التطبيق الحمالة تلقائياً.'},
- {id:'C3',title:'حد الحمل',text:'جدول المرحلة الثانية يذكر أقل من 1 كغ، والمحاذير الصريحة تمنع أكثر من 0.5 كغ أول 6 أسابيع. المعتمد هنا: لا أكثر من 0.5 كغ حتى يوضح الجراح.'},
- {id:'C4',title:'التمارين الثابتة في الأسبوع الرابع',text:'المرحلة الثانية بلا مقاومة عموماً، مع استثناء تمارين ثابتة خفيفة من الأسبوع الرابع. لا تُفعّل إلا بتوجيه المعالج.'},
- {id:'C5',title:'العودة للرياضة',text:'رياضة غير احتكاكية للتقييم من 3 أشهر، والعودة العامة/الثقيلة من 4 أشهر وفق المعايير. لا يُفتح أي نشاط تلقائياً.'}];
+ {id:'C1',title:'مواعيد المراجعة',text:'تقرير الخروج: مراجعة بعد 7 أيام (14 ديسمبر). ملخص د. العوفي: الجرح خلال 10–14 يوماً، ثم مراجعات أسبوعين و6 أسابيع و3 أشهر و6 أشهر وسنة. تأكدي من العيادة هل تُدمج.'},
+ {id:'C2',title:'مدة الحمالة',text:'الوصفة: 8 أيام. ملخص د. العوفي: نهاراً وليلاً أول أسبوعين، تخفيف من الأسبوع الثاني، وإيقاف بنهاية الثالث حسب توجيه الطبيب.'},
+ {id:'C3',title:'حد الحمل',text:'جدول PDF يذكر أقل من 1 كغ، وملخص د. العوفي يمنع أكثر من 0.5 كغ أول 6 أسابيع.'},
+ {id:'C4',title:'التمارين الثابتة في الأسبوع الرابع',text:'لا تُفعّل إلا بتوجيه المعالج.'},
+ {id:'C5',title:'العودة للرياضة',text:'ملخص د. العوفي: رياضة دون احتكاك عادة من 3 أشهر حسب التقييم، واحتكاكية وأوزان وعمل ثقيل من 4 أشهر على الأقل وبشروط.'}];
 
 const SYMPTOMS={
  chest:{t:'ألم صدر أو ضيق تنفس',lvl:'emergency'},bleed:{t:'نزيف شديد',lvl:'emergency'},drowsy:{t:'نعاس شديد أو بطء تنفس',lvl:'emergency'},rapid:{t:'أعراض شديدة تتفاقم بسرعة',lvl:'emergency'},
@@ -500,8 +506,25 @@ function migrate(S){
   if(!Array.isArray(S.symptoms))S.symptoms=[];
   if(!Array.isArray(S.audit))S.audit=[];
   if((S.version||1)<2){S.audit.push({at:toISO(Date.now()),change:'ترحيل إلى الإصدار 2 (التعافي والتأهيل) دون تغيير الأدوية أو السجل'});S.version=2}
-  return S}
+  if(!Array.isArray(S.ptVisits))S.ptVisits=[];
+  return applyDoctorSummary(S)}
 
+const DOC='د. عمر العوفي — ملخص التعليمات';
+// الإصدار 3: الطبيب وجّه باتباع الملخص المصوّر. يُطبَّق فقط على ما لم تسجله سارون بنفسها.
+function applyDoctorSummary(S){const R=S.recovery;if(R.summaryApplied)return S;const at=toISO(Date.now());
+  if(R.techniqueConfirmed==='pending'){R.techniqueConfirmed='confirmed';R.techniqueBy=DOC;R.techniqueAt=at}
+  if(!R.phaseApprovals.P1)R.phaseApprovals.P1={approvedAt:at,approvedBy:DOC,sessionTimes:R.sessionTimes.slice(),notes:'5 جلسات يومياً، مدة الجلسة كلها 5–10 دقائق، وثلج 15–20 دقيقة بعدها.'};
+  for(const id of ['E01','E02','E03','E04'])if(!R.exApprovals[id])R.exApprovals[id]={status:'approved',dose:'ضمن الجلسة (5–10 دقائق للجلسة كلها)، دون حمل وضمن حدود الألم ودون إجبار',animationReviewed:false,by:DOC,at};
+  const res={C2:'نهاراً وليلاً أول أسبوعين، تخفيف من الأسبوع الثاني، وإيقاف بنهاية الثالث حسب توجيه الطبيب.',C3:'لا حمل أكثر من 0.5 كغ أول 6 أسابيع.',C5:'دون احتكاك من 3 أشهر حسب التقييم؛ احتكاكية وأوزان وعمل ثقيل من 4 أشهر على الأقل وبشروط.'};
+  for(const k in res)if(!R.resolved[k])R.resolved[k]={note:res[k],by:DOC,at};
+  if(!Array.isArray(S.ptVisits))S.ptVisits=[];
+  R.summaryApplied=at;S.version=3;S.audit.push({at,change:'تطبيق ملخص تعليمات د. العوفي (لم يُغيَّر ما سجّلته سارون)'});return S}
+function slingStage(R,dk){const d=postOpDay(R,dk);if(hasClearance(R,'sling-stop'))return null;
+  if(d<14)return{t:'الحمالة نهاراً وليلاً',n:'تُنزع فقط للتمارين والغسل ولبس الملابس.'};
+  if(d<21)return{t:'خففي استخدام الحمالة حسب توجيه الطبيب',n:'لا تتركيها تماماً قبل إذن الطبيب.'};
+  return{t:'الحمالة: الإيقاف بنهاية الأسبوع الثالث حسب توجيه الطبيب',n:'إذا أذن الطبيب بإيقافها سجّلي ذلك من «الخطة».'}}
+function weekStart(dk){const wd=new Date(atLocal(dk,'12:00')+OFF).getUTCDay();return addDays(dk,-wd)}
+function ptWeekCount(S,dk){const s=weekStart(dk),e=addDays(s,6);return(S.ptVisits||[]).filter(v=>v.status==='done'&&v.date>=s&&v.date<=e).length}
 function exStatus(R,id){const a=R.exApprovals[id];return a?a.status:'pending'}
 // هل يمكن التمرين في يوم معين؟ يعيد السبب إن لم يمكن
 function exerciseGate(R,dk){
@@ -533,9 +556,10 @@ function resistanceAllowed(R){return hasClearance(R,'xray-6w')&&!!(R.phaseApprov
 function nextAppointment(S,dk){return S.appointments.filter(a=>a.status!=='done'&&a.status!=='cancelled'&&(a.confirmedDate||a.estimatedDate)>=dk).sort((a,b)=>(a.confirmedDate||a.estimatedDate).localeCompare(b.confirmedDate||b.estimatedDate))[0]||null}
 function exportSessionsCSV(S){const rows=[['المعرف','الموعد المخطط','البدء','الانتهاء','الحالة','التمارين','الألم قبل','الألم بعد','سبب التوقف','بدء الثلج','انتهاء الثلج']];
   for(const s of [...S.sessions].sort((a,b)=>(a.plannedAt||'').localeCompare(b.plannedAt||'')))rows.push([s.id,s.plannedAt,s.startedAt,s.endedAt,s.status,(s.exerciseIds||[]).join(' '),s.painBefore,s.painAfter,s.stopReason,s.iceStartedAt,s.iceDoneAt]);
+  for(const v of (S.ptVisits||[]))rows.push([v.id,v.date+(v.time?' '+v.time:''),'','','علاج طبيعي (عيادة): '+v.status,'','','',v.notes||'','','']);
   for(const y of S.symptoms)rows.push([y.id,'','','','أعراض',(y.symptoms||[]).map(k=>SYMPTOMS[k]?SYMPTOMS[k].t:k).join('، '),y.pain,'',y.notes||'',y.at,'']);
   return'\ufeff'+rows.map(r=>r.map(csvEscape).join(',')).join('\r\n')}
-if(typeof module!=='undefined')Object.assign(module.exports,{addMonths,postOpDay,timePhase,approvedPhase,milestones,migrate,exerciseGate,plannedSessions,startSession,endSession,sessionStats,slingActive,restrictionsActive,resistanceAllowed,symptomLevel,defaultRecovery,PHASES,EXERCISES});
+if(typeof module!=='undefined')Object.assign(module.exports,{applyDoctorSummary,slingStage,ptWeekCount,weekStart,addMonths,postOpDay,timePhase,approvedPhase,milestones,migrate,exerciseGate,plannedSessions,startSession,endSession,sessionStats,slingActive,restrictionsActive,resistanceAllowed,symptomLevel,defaultRecovery,PHASES,EXERCISES});
 </script>
 
 <!-- ===================== UI ===================== -->
@@ -587,7 +611,7 @@ function viewHome(){
   else h+='<p class="small muted">لا جرعات قادمة مجدولة.</p>';
   if(late||pend)h+='<div class="badges">'+(late?'<span class="chip bad">⏰ '+late+' متأخرة</span>':'')+(pend?'<span class="chip info">? '+pend+' تحتاج تأكيد</span>':'')+'</div>';
   h+='</div>';
-  h+=sessionsCard(dk,true);
+  h+=homeCard(dk,true);if(d>=12||(S.ptVisits||[]).some(v=>v.status==='booked'))h+=clinicCard(dk);
   h+=tasksCard(dk);
   const ap2=nextAppointment(S,dk);
   h+='<div class="card"><div class="ghead"><h2>📅 الموعد القادم</h2><a href="#" class="small" data-act="appts">كل المواعيد</a></div>'+(ap2?apptLine(ap2):'<p class="small muted">لا مواعيد.</p>')+'</div>';
@@ -986,11 +1010,117 @@ const ACT={
     if(ins!==r.clinicianInstructions){if(r.clinicianInstructions)r.instructionsHistory.push({at:toISO(now()),text:r.clinicianInstructions});r.clinicianInstructions=ins}
     r.surgeonPhone=$('#sPh').value.trim();r.sessionTimes=tx;save();msg('تم الحفظ.')}
 };
+
+Object.assign(ACT,{
+  'ses-quick':d=>{const t=now();const ids=[...document.querySelectorAll('.sx:checked')].map(x=>x.value);const r=startSession(S,d.id,t,null);
+    if(r.dup&&r.session.status==='done'){closeSheet();return msg('الجلسة مسجلة من قبل؛ لم تتكرر.')}
+    endSession(S,d.id,t,{exerciseIds:ids,painAfter:scaleVal('pa')});save();render();
+    sheet('<h2>✓ سُجّلت الجلسة</h2><p>الآن الثلج 15–20 دقيقة مع حاجز قماشي، ولا يبلل الجرح.</p><div class="btns"><button class="btn p" data-act="ice" data-id="'+d.id+'">❄ ابدئي مؤقت الثلج</button><button class="btn" data-act="close">لاحقاً</button></div>')},
+  'pt-add':()=>ptSheet(null),'pt-open':d=>ptSheet(d.id),
+  'pt-save':d=>{const date=$('#ptD').value;if(!date)return;S.ptVisits=S.ptVisits||[];let v=d.id?S.ptVisits.find(x=>x.id===d.id):null;
+    if(!v){v={id:'pt:'+Date.now().toString(36)};S.ptVisits.push(v)}Object.assign(v,{date,time:$('#ptT').value||'',status:$('#ptS').value,notes:$('#ptN').value.trim(),updatedAt:toISO(now())});save();closeSheet();render()},
+  'pt-del':d=>{S.ptVisits=S.ptVisits.filter(x=>x.id!==d.id);save();closeSheet();render()}
+});
 document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(!b)return;const f=ACT[b.dataset.act];if(f){e.preventDefault();e.stopPropagation();f(b.dataset,b)}});
 document.addEventListener('change',e=>{if(e.target.id==='mMode')toggleMode();if(e.target.dataset.act2==='rem'){R().reminders={dayBefore:$('#rB').checked,dayOf:$('#rD').checked};save()}});
 $('#importFile').addEventListener('change',e=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{let o;try{o=JSON.parse(r.result)}catch(x){return msg('الملف غير صالح.')}
   const err=validateImport(o);if(err)return msg(esc(err));pending=()=>{S=migrate(o);save();closeSheet();render()};
   sheet('<h2>استرجاع النسخة؟</h2><p>ستحل محل البيانات الحالية.</p><div class="btns"><button class="btn p" data-act="go">استرجاع</button><button class="btn" data-act="close">إلغاء</button></div>')};r.readAsText(f);e.target.value=''});
+
+function alertsCard(dk){const r=R();let h='<div class="card warnc">';
+  if(restrictionsActive(r,dk))h+='<div class="small"><b>محاذير أول 6 أسابيع:</b> لا تحملي أكثر من 0.5 كغ ولا تتكئي على الذراع · لا تثني المرفق ولا تلفّي الساعد ضد مقاومة · لا تدفعي نفسك من الكرسي ولا ترفعي شيئاً خلف ظهرك · تجنبي السقوط والشد القسري وفتح الذراع مع تدويره للخارج بالقوة · لا تدخين 3 أشهر على الأقل.</div>';
+  const pa=[];const div=S.meds.find(m=>m.reviewRequired&&!m.reviewConfirmedAt&&m.confirmState==='confirmed');if(div)pa.push('موافقة Divido مع Clexane');
+  if(r.techniqueConfirmed==='different')pa.push('تقنية مختلفة — يلزم بروتوكول آخر');
+  const tp=timePhase(r,dk);if(tp&&tp.id!=='P1'&&!(r.phaseApprovals[tp.id]&&r.phaseApprovals[tp.id].approvedAt))pa.push('تعليمات '+tp.short+' من الطبيب/المعالج');
+  if(pa.length)h+='<div class="small" style="margin-top:6px"><b>بانتظار:</b> '+pa.map(esc).join(' · ')+'</div>';
+  const open=CONFLICTS.filter(c=>!r.resolved[c.id]&&c.id!=='C4').length;
+  if(open)h+='<div class="small" style="margin-top:6px">تحتاج تأكيد من العيادة: '+open+' <a href="#" data-act="ex-tab" data-v="plan">عرض</a></div>';
+  return h+'</div>'}
+function tasksCard(dk){const r=R(),items=[],d=postOpDay(r,dk),sl=slingStage(r,dk);
+  if(sl)items.push({type:'sling',t:sl.t,note:sl.n+' عدم التسجيل لا يعني إذناً بنزعها.'});
+  if(!hasClearance(r,'wound-healed'))items.push({type:'wound',t:'حافظي على جفاف الجرح',note:'حتى مراجعة الجرح (خلال 10–14 يوماً). حمى أو احمرار أو إفرازات أو تورم يزيد → تواصلي مع الجراح.'});
+  if(r.clinicianInstructions)items.push({type:'custom',t:'تعليمات خاصة: '+r.clinicianInstructions});
+  const appt=S.appointments.find(a=>(a.confirmedDate||a.estimatedDate)===dk&&a.status!=='cancelled');if(appt)items.push({type:'appt',t:'موعد اليوم: '+appt.type});
+  const pv=(S.ptVisits||[]).find(v=>v.date===dk&&v.status==='booked');if(pv)items.push({type:'pt',t:'علاج طبيعي في العيادة اليوم'+(pv.time?' '+fmtHM(pv.time):'')});
+  return'<div class="card"><h2>✅ مهام اليوم</h2>'+items.map(it=>{const id='task:'+it.type+':'+dk,st=S.tasks[id]||'planned';
+    return'<div class="task"><button class="tick '+(st==='done'?'on':'')+'" data-act="task" data-id="'+id+'" aria-label="تم">'+(st==='done'?'✓':'')+'</button><div><div>'+esc(it.t)+'</div>'+(it.note?'<div class="small muted">'+esc(it.note)+'</div>':'')+'</div></div>'}).join('')+'</div>'}
+
+/* ---------- العلاج الطبيعي: المنزل والعيادة ---------- */
+function homeCard(dk,compact){const t=now(),st=sessionStats(S,dk,t);
+  let h='<div class="card"><div class="ghead"><h2>🏠 تمارين المنزل</h2>'+(compact?'<a href="#" class="small" data-act="nav" data-v="ex">التفاصيل ›</a>':'')+'</div>';
+  if(!st.gate.ok)return h+'<div class="alert warn">'+esc(st.gate.reason)+'</div></div>';
+  const p=st.gate.phase;
+  h+='<div class="small muted">'+(p.id==='P1'?'5 جلسات يومياً · الجلسة كلها 5–10 دقائق · ثلج 15–20 دقيقة بعدها':'حسب خطة المعالج')+'</div>';
+  h+='<div class="dots">'+st.list.map(s=>{const c={done:'on',stopped:'st',missed:'ms','in-progress':'go'}[s.status]||'';
+    return'<button class="dot '+c+'" data-act="ses-open" data-id="'+s.id+'"><b>'+({done:'✓',stopped:'■',missed:'✕','in-progress':'▶'}[s.status]||'')+'</b><span>'+fmtTime(s.ms)+'</span></button>'}).join('')+'</div>';
+  h+='<div class="small">أُنجز <b>'+st.done+'</b> من '+st.planned+' اليوم · اضغطي على الجلسة لتسجيلها</div>'+iceBanner();
+  if(!compact&&p.id==='P1')h+='<h3>تمارين كل جلسة</h3>'+EXERCISES.filter(e=>!e.therapistOnly).map(exItem).join('')+
+    '<p class="small muted">بلا حمل، وضمن حدود الألم، ودون إجبار. لا تضاعفي الجلسات لتعويض الفائتة.</p>';
+  return h+'</div>'}
+function clinicCard(dk){const r=R(),d=postOpDay(r,dk),cnt=ptWeekCount(S,dk);
+  const up=(S.ptVisits||[]).filter(v=>v.status==='booked'&&v.date>=dk).sort((a,b)=>(a.date+a.time).localeCompare(b.date+b.time));
+  let h='<div class="card"><div class="ghead"><h2>🏥 العلاج الطبيعي في العيادة</h2></div>';
+  if(d<14)h+='<div class="alert info">يبدأ بعد مراجعة الأسبوعين (حوالي '+fmtShort(addDays(r.surgeryDate,14))+')، بمعدل 2–3 مرات أسبوعياً مع استمرار تمارين المنزل يومياً. اطلبي إحالة العلاج الطبيعي واحجزي في المراجعة.</div>';
+  else h+='<div class="small">هذا الأسبوع: <b>'+cnt+'</b> من 2–3 جلسات</div><div class="bar"><i style="width:'+Math.min(100,cnt/3*100)+'%;background:var(--ok)"></i></div>';
+  h+=up.length?up.slice(0,3).map(v=>'<div class="ll" data-act="pt-open" data-id="'+v.id+'"><span class="li">📅</span><div><b>'+fmtDay(v.date)+'</b>'+(v.time?' · '+fmtHM(v.time):'')+'<div class="small muted">محجوز — اضغطي بعد الجلسة لتسجيلها</div></div></div>').join(''):'<p class="small muted">لا جلسات محجوزة.</p>';
+  const past=(S.ptVisits||[]).filter(v=>v.status==='booked'&&v.date<dk);
+  if(past.length)h+='<div class="alert warn small">'+past.length+' جلسة سابقة لم تُسجّل. <a href="#" data-act="pt-open" data-id="'+past[0].id+'">سجّليها</a></div>';
+  return h+'<div class="btns"><button class="btn" data-act="pt-add">+ احجزي/أضيفي جلسة</button></div></div>'}
+function sessionsCard(dk,compact){return homeCard(dk,compact)}
+function sessionSheet(id){const s=S.sessions.find(x=>x.id===id),p=/T(\d\d:\d\d)$/.exec(id)[1];
+  if(s&&s.status!=='planned'&&s.status!=='in-progress')return sheet('<h2>جلسة '+fmtHM(p)+'</h2><p>'+({done:'✓ منجزة',stopped:'■ أُوقفت',missed:'✕ فائتة'}[s.status])+(s.painAfter!=null?' · الألم بعدها '+s.painAfter+'/10':'')+'</p>'+(s.status==='done'&&!s.iceDoneAt?'<button class="btn p block" data-act="ice" data-id="'+id+'">❄ مؤقت الثلج</button>':''));
+  const ex=EXERCISES.filter(e=>!e.therapistOnly&&exStatus(R(),e.id)==='approved');
+  sheet('<h2>جلسة '+fmtHM(p)+'</h2><p class="small">الجلسة كلها 5–10 دقائق. توقفي عند ألم حاد أو طقطقة أو أي علامة خطر.</p>'+
+   (ex.length?ex.map(e=>'<div class="task"><label class="chk"><input type="checkbox" class="sx" value="'+e.id+'" checked> '+esc(e.ar)+'</label><a href="#" class="small" data-act="exo" data-id="'+e.id+'">الشرح</a></div>').join(''):'<div class="alert info">حسب خطة المعالج: '+esc((R().phaseApprovals[timePhase(R(),dayKey(now())).id]||{}).notes||'—')+'</div>')+
+   '<details><summary class="small">الألم بعد الجلسة (اختياري)</summary>'+scale('pa')+'</details>'+
+   '<div class="btns"><button class="btn p big" data-act="ses-quick" data-id="'+id+'">✓ أنجزت الجلسة</button><button class="btn d" data-act="ses-stop" data-id="'+id+'">أوقفتها لعارض</button><button class="btn" data-act="ses-miss" data-id="'+id+'">فاتتني</button></div>')}
+function viewEx(){const tabs=[['today','اليوم'],['plan','الخطة'],['log','السجل']];
+  let h='<div class="seg" style="margin-bottom:12px">'+tabs.map(([k,v])=>'<button class="'+(UI.exTab===k?'on':'')+'" data-act="ex-tab" data-v="'+k+'">'+v+'</button>').join('')+'</div>';
+  const dk=dayKey(now());
+  if(UI.exTab==='plan')return h+planView();
+  if(UI.exTab==='log')return h+sessionsLog()+ptLog();
+  return h+homeCard(dk,false)+clinicCard(dk)}
+const PLAN=[
+ {from:0,to:13,title:'الأسبوعان الأولان',home:'5 جلسات يومياً (5–10 دقائق للجلسة): البندول، رفع الذراع بمساعدة اليد السليمة، الدوران الخارجي بالعصا والمرفق بجانب الجسم، وحركة اليد والرسغ والمرفق. ثلج 15–20 دقيقة بعد التمارين.',clinic:'لا علاج طبيعي في العيادة بعد. مراجعة الجرح خلال 10–14 يوماً.',other:'الحمالة نهاراً وليلاً. حافظي على جفاف الجرح.'},
+ {from:14,to:41,title:'الأسابيع 2–6',home:'تمارين منزلية يومية حسب المعالج، مع التدرج من الحركة بالمساعدة إلى الحركة النشطة.',clinic:'يبدأ بعد مراجعة الأسبوعين: 2–3 مرات أسبوعياً.',other:'تخفيف الحمالة من الأسبوع 2 وإيقافها بنهاية الأسبوع 3 حسب توجيه الطبيب. العمل المكتبي غالباً من الأسبوع 2–3. القيادة غالباً من الأسبوع 3–4 بعد ترك الحمالة والتحكم الآمن وموافقة الطبيب.'},
+ {from:42,to:83,title:'من الأسبوع 6',home:'التقوية تبدأ فقط بعد الأشعة وموافقة الطبيب، وزيادة المقاومة تدريجياً دون ألم.',clinic:'يستمر حسب خطة المعالج.',other:'مراجعة وأشعة في الأسبوع السادس.'},
+ {months:3,title:'3 أشهر',home:'—',clinic:'حسب التقييم.',other:'مراجعة وأشعة لتقييم الطعم العظمي. رياضة دون احتكاك عادة من 3 أشهر حسب التقييم.'},
+ {months:4,title:'4 أشهر فأكثر',home:'—',clinic:'حسب التقييم.',other:'رياضة احتكاكية وأوزان وعمل ثقيل من 4 أشهر على الأقل، بشرط التحام الطعم، وحركة كاملة دون ألم، وقوة ≥ 90% من الجانب الآخر، وثبات الكتف، وموافقة الطبيب.'},
+ {months:6,title:'6 أشهر وسنة',home:'—',clinic:'—',other:'مراجعات متابعة.'}];
+function planView(){const r=R(),dk=dayKey(now()),d=postOpDay(r,dk);
+  let h='<div class="card"><h2>خطة التعافي — ماذا في المنزل وماذا في العيادة</h2><p class="small muted">حسب ملخص تعليمات د. عمر العوفي. التوقيت تقديري، وتعليماته الخاصة بحالتك مقدّمة على الملخص.</p>'+
+   PLAN.map(p=>{const s=p.months?addMonths(r.surgeryDate,p.months):addDays(r.surgeryDate,p.from),e=p.to!=null?addDays(r.surgeryDate,p.to):null,cur=dk>=s&&(!e||dk<=e)&&!(p.months&&PLAN.some(q=>q.months>p.months&&dk>=addMonths(r.surgeryDate,q.months)));
+     return'<div class="pl '+(cur?'cur':'')+'"><div class="plh"><b>'+p.title+'</b><span class="small muted">'+fmtShort(s)+(e?' – '+fmtShort(e):'')+'</span>'+(cur?'<span class="chip pri">أنتِ هنا</span>':'')+'</div>'+
+       '<div class="plr"><span>🏠 المنزل</span><div>'+p.home+'</div></div><div class="plr"><span>🏥 العيادة</span><div>'+p.clinic+'</div></div><div class="plr"><span>📌</span><div>'+p.other+'</div></div></div>'}).join('')+'</div>';
+  h+='<div class="card"><h2>📅 المراجعات</h2>'+S.appointments.map(apptLine).join('')+'</div>';
+  const open=CONFLICTS.filter(c=>!r.resolved[c.id]&&c.id!=='C4');
+  if(open.length)h+='<div class="card"><h2>تحتاج تأكيد من العيادة</h2>'+open.map(c=>'<div class="ll"><span class="li">⚠</span><div style="flex:1"><b>'+c.title+'</b><div class="small">'+c.text+'</div></div><button class="btn" data-act="resolve-c" data-id="'+c.id+'">سجّلي الرد</button></div>').join('')+'</div>';
+  h+='<details class="card"><summary><b>الموافقات والإذونات (للتسجيل عند المراجعة)</b></summary><p class="small muted">لا يُفتح أي نشاط بالتاريخ وحده.</p>'+
+   PHASES.map(p=>{const a=r.phaseApprovals[p.id];return'<div class="ll"><span class="li">'+(a&&a.approvedAt?'✓':'○')+'</span><div style="flex:1"><b>'+p.name+'</b><div class="small muted">'+(a&&a.approvedAt?esc(a.approvedBy)+(a.notes?' — '+esc(a.notes):''):(p.id==='P3'?'تتطلب أشعة 6 أسابيع وموافقة الطبيب':'تُسجّل عند المراجعة'))+'</div></div><button class="btn" data-act="phase-approve" data-id="'+p.id+'">'+(a&&a.approvedAt?'تعديل':'تسجيل')+'</button></div>'}).join('')+
+   CLEARANCES.map(c=>{const v=r.clearances.filter(x=>x.type===c.id).pop();return'<div class="ll"><span class="li">'+(v?'✓':'○')+'</span><div style="flex:1"><b>'+c.t+'</b>'+(v?'<div class="small">'+esc(v.clinician)+' · '+fmtShort(v.date)+'</div>':'')+'</div>'+(v?'':'<button class="btn" data-act="clear" data-id="'+c.id+'">تسجيل</button>')+'</div>'}).join('')+
+   '<div class="ll"><span class="li">'+(r.techniqueConfirmed==='confirmed'?'✓':'○')+'</span><div style="flex:1"><b>البروتوكول ينطبق على العملية</b><div class="small muted">'+esc(r.techniqueBy||'')+'</div></div><button class="btn" data-act="technique">تعديل</button></div>'+
+   '<h3>التمارين</h3>'+EXERCISES.map(exItem).join('')+'<h3>🔒 تمارين لاحقة (يحددها المعالج)</h3>'+LOCKED.map(x=>'<div class="small muted">• '+esc(x.ar)+'</div>').join('')+'</details>';
+  return h}
+function ptLog(){const l=[...(S.ptVisits||[])].sort((a,b)=>(b.date+b.time).localeCompare(a.date+a.time));
+  return'<div class="card"><h2>جلسات العيادة</h2>'+(l.length?l.map(v=>'<div class="ll" data-act="pt-open" data-id="'+v.id+'"><span class="li">'+({done:'✓',missed:'✕',booked:'📅',cancelled:'—'}[v.status])+'</span><div><b>'+fmtDay(v.date)+'</b>'+(v.time?' · '+fmtHM(v.time):'')+(v.notes?'<div class="small muted">'+esc(v.notes)+'</div>':'')+'</div></div>').join(''):'<p class="muted">لا يوجد.</p>')+'</div>'}
+function exItem(e){const st=exStatus(R(),e.id),a=R().exApprovals[e.id]||{};
+  const chip=e.therapistOnly&&st!=='approved'?'<span class="chip">حسب المعالج</span>':st==='approved'?'<span class="chip ok">✓ ضمن البرنامج</span>':st==='stopped'?'<span class="chip">■ موقوف</span>':'<span class="chip warn">بانتظار الاعتماد</span>';
+  return'<div class="ll" data-act="exo" data-id="'+e.id+'"><span class="li">▶</span><div><b>'+esc(e.ar)+'</b> <span class="small muted ltr">'+esc(e.en)+'</span><div class="badges">'+chip+'</div></div></div>'}
+function exSheet(id){const e=EXERCISES.find(x=>x.id===id),a=R().exApprovals[id]||{},ok=exStatus(R(),id)==='approved';
+  sheet('<h2>'+esc(e.ar)+'</h2><div class="small muted ltr">'+esc(e.en)+'</div>'+
+   '<div class="animbox" id="ab"><div class="animhead"><span class="chip or">■ الذراع اليمنى (المصابة)</span><span class="chip bl">■ اليد المساعدة</span>'+(ok?'':'<span class="chip warn">ليس ضمن برنامجك الحالي</span>')+'</div>'+
+   (RM?'<div class="frames">'+[0,0.5,1].map(f=>'<div>'+ANIM[e.anim].svg('f'+f)+'</div>').join('')+'</div>':'<div class="svgw">'+ANIM[e.anim].svg('main')+'</div>')+
+   '<div class="cap" id="cap">'+esc(e.start)+'</div>'+
+   (!RM?'<div class="btns"><button class="btn p" data-act="anim-play" data-id="'+id+'">▶ تشغيل</button><button class="btn" data-act="anim-pause">⏸ إيقاف</button><button class="btn" data-act="anim-replay" data-id="'+id+'">↺ إعادة</button><button class="btn" data-act="anim-zoom">⤢ تكبير</button></div>':'')+
+   '<p class="small muted">رسم توضيحي مبسّط؛ سرعته ليست سرعة الأداء، والمعالج يصحح طريقتك.</p></div>'+
+   '<dl class="kv"><dt>البداية</dt><dd>'+esc(e.start)+'</dd><dt>الحركة</dt><dd>'+esc(e.move)+'</dd><dt>العودة</dt><dd>'+esc(e.ret)+'</dd><dt>المحاذير</dt><dd>'+esc(e.caution)+'</dd>'+
+   '<dt>المعتمد</dt><dd>'+(a.dose?esc(a.dose):(e.therapistOnly?'غير مذكور في ملخص الطبيب — حسب المعالج':'—'))+'</dd><dt>المصدر</dt><dd>'+(a.by?esc(a.by):esc(e.src))+'</dd></dl>'+
+   '<div class="btns"><button class="btn d" data-act="symptom">■ توقفت — سجّلي الألم</button><button class="btn" data-act="ex-approve" data-id="'+id+'">تغيير بتوجيه المعالج</button></div>');
+  if(RM)[0,0.5,1].forEach(v=>ANIM[e.anim].update(document.getElementById('f'+v),v,0));else ANIM[e.anim].update(document.getElementById('main'),0,0)}
+function ptSheet(id){const v=id?(S.ptVisits||[]).find(x=>x.id===id):null,dk=dayKey(now());
+  sheet('<h2>'+(v?'جلسة علاج طبيعي':'إضافة جلسة علاج طبيعي')+'</h2><label class="f">التاريخ</label><input type="date" id="ptD" value="'+(v?v.date:dk)+'"><label class="f">الوقت</label><input type="time" id="ptT" value="'+(v?v.time:'')+'">'+
+   '<label class="f">الحالة</label><select id="ptS">'+[['booked','محجوزة'],['done','حضرتها'],['missed','فاتتني'],['cancelled','ملغاة']].map(([k,l])=>'<option value="'+k+'"'+((v?v.status:'booked')===k?' selected':'')+'>'+l+'</option>').join('')+'</select>'+
+   '<label class="f">ملاحظات المعالج / تمارين المنزل الجديدة</label><textarea id="ptN">'+esc(v?v.notes:'')+'</textarea><div class="btns"><button class="btn p" data-act="pt-save" data-id="'+(v?v.id:'')+'">حفظ</button>'+(v?'<button class="btn d" data-act="pt-del" data-id="'+v.id+'">حذف</button>':'')+'</div>')}
 
 function render(){const v=UI.view;
   document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.v===v));
